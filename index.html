@@ -24,27 +24,71 @@
       <p>The geometry and load stay fixed. The beam model gives 2.00&nbsp;mm of deflection at 70&nbsp;GPa, and deflection is inversely proportional to <var>E</var>. Entering <var>E</var> in GPa gives <var>d</var>(<var>E</var>) = 140/<var>E</var> in mm. <strong>Before moving the slider, which input will make the beam move farther, 55&nbsp;GPa or 65&nbsp;GPa?</strong></p>
       <div id="beam-demo" class="demo" aria-label="Interactive beam deflection model"></div>
       <noscript><p>At 55&nbsp;GPa the model predicts 2.55&nbsp;mm of deflection. At 65&nbsp;GPa it predicts 2.15&nbsp;mm.</p></noscript>
-      <p>A single input changes the prediction, and the test gives us an estimate of that input with some uncertainty. Let’s account for that uncertainty before we commit to a deflection prediction.</p>
+      <p>The slider answers how sensitive the prediction is to <var>E</var>. To decide which <var>E</var> to use, we need to combine what we knew before the test with what the test tells us.</p>
     </section>
 
-    <section aria-labelledby="data-vs-reference">
-      <h2 id="data-vs-reference">How much weight should the test get?</h2>
-      <p>We give <var>E</var> a <strong>prior</strong> centered at 70&nbsp;GPa with standard deviation <var>τ</var>. The larger <var>τ</var> is, the more room we allow for the material to differ from the reference. For this example we approximate the prior by a Gaussian over the plausible range of positive moduli.</p>
-      <p>The <strong>likelihood</strong> tells us how compatible each candidate <var>E</var> is with the reported estimate of 60&nbsp;GPa. We model that estimate as Gaussian noise around the true <var>E</var>, with a stipulated standard deviation <var>s</var>. A smaller <var>s</var> makes the same 60&nbsp;GPa observation stronger evidence.</p>
-      <p>Bayes’ rule gives a <strong>posterior</strong> proportional to likelihood times prior. Its peak is the maximum a posteriori estimate, or <strong>MAP</strong>. <strong>With the prior held fixed, will halving the lab estimate’s standard deviation pull the MAP closer to 60 or 70&nbsp;GPa?</strong> Try changing <var>s</var> from 8 to 4&nbsp;GPa.</p>
-      <div id="bayes-demo" class="demo" aria-label="Interactive Bayesian parameter estimation and deflection uncertainty"></div>
-      <noscript><p>With both standard deviations at 8&nbsp;GPa, the MAP is 65&nbsp;GPa. Reducing only the lab standard deviation to 4&nbsp;GPa moves the MAP to 62&nbsp;GPa.</p></noscript>
+    <section aria-labelledby="bayes-to-map">
+      <h2 id="bayes-to-map">From Bayes’ rule to a training objective</h2>
+      <p>Let <var>θ</var> be an unknown parameter and <var>D</var> the observed data. The <strong>prior</strong> <var>p</var>(<var>θ</var>) describes plausible parameter values before seeing <var>D</var>. The <strong>likelihood</strong> <var>p</var>(<var>D</var> | <var>θ</var>) scores how well each candidate parameter explains the same observed data. Bayes’ rule combines them into the <strong>posterior</strong>:</p>
+      <div class="equation">
+        <math display="block" aria-label="Posterior equals likelihood times prior divided by the evidence.">
+          <mrow><mi>p</mi><mo>(</mo><mi>θ</mi><mo>∣</mo><mi>D</mi><mo>)</mo><mo>=</mo></mrow>
+          <mfrac>
+            <mrow><mi>p</mi><mo>(</mo><mi>D</mi><mo>∣</mo><mi>θ</mi><mo>)</mo><mi>p</mi><mo>(</mo><mi>θ</mi><mo>)</mo></mrow>
+            <mrow><mi>p</mi><mo>(</mo><mi>D</mi><mo>)</mo></mrow>
+          </mfrac>
+        </math>
+      </div>
+      <p>The denominator, <var>p</var>(<var>D</var>), is the <strong>evidence</strong>. It is the likelihood averaged over the prior, ∫ <var>p</var>(<var>D</var> | <var>θ</var>)<var>p</var>(<var>θ</var>) d<var>θ</var>, and makes the posterior integrate to one. For fixed data and model, it is the same for every candidate <var>θ</var>. The <strong>maximum a posteriori estimate (MAP)</strong> is the value at the posterior’s peak. Taking the negative log turns that maximization into a minimization, and the product in the numerator becomes a sum. Dropping the constant denominator term leaves:</p>
+      <div class="equation">
+        <math display="block" aria-label="MAP minimizes the negative log likelihood minus the log prior.">
+          <msub><mi>θ</mi><mtext>MAP</mtext></msub><mo>=</mo>
+          <munder><mrow><mi>arg</mi><mspace width="0.2em"/><mi>min</mi></mrow><mi>θ</mi></munder>
+          <mo>[</mo><mo>−</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>D</mi><mo>∣</mo><mi>θ</mi><mo>)</mo>
+          <mo>−</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>θ</mi><mo>)</mo><mo>]</mo>
+        </math>
+      </div>
+      <p>The first term is a data-fit loss. The second is a penalty whose shape depends on the prior.</p>
     </section>
 
     <section aria-labelledby="squared-penalty">
-      <h2 id="squared-penalty">Why the penalty is a square</h2>
-      <p>Maximizing the posterior is equivalent to minimizing its negative log. Logging the product turns it into a sum, and the negative log of each Gaussian contributes a square. Dropping terms independent of <var>E</var> gives</p>
-      <div class="equation" role="math" aria-label="J of E equals E minus 60 squared divided by 2 s squared, plus E minus 70 squared divided by 2 tau squared.">
-        <span aria-hidden="true"><var>J</var>(<var>E</var>) = (<var>E</var> − 60)<sup>2</sup>/(2<var>s</var><sup>2</sup>) + (<var>E</var> − 70)<sup>2</sup>/(2<var>τ</var><sup>2</sup>)</span>
+      <h2 id="squared-penalty">Why a Gaussian prior gives L2</h2>
+      <p>A Gaussian prior with mean <var>μ</var> and standard deviation <var>τ</var> has a density proportional to exp[−(<var>θ</var> − <var>μ</var>)<sup>2</sup>/(2<var>τ</var><sup>2</sup>)]. The negative log cancels the exponential and changes the sign, leaving the squared distance from the prior center:</p>
+      <div class="equation">
+        <math display="block" aria-label="Negative log prior equals theta minus mu squared divided by twice tau squared, plus a constant.">
+          <mrow><mo>−</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>θ</mi><mo>)</mo><mo>=</mo></mrow>
+          <mfrac>
+            <msup><mrow><mo>(</mo><mi>θ</mi><mo>−</mo><mi>μ</mi><mo>)</mo></mrow><mn>2</mn></msup>
+            <mrow><mn>2</mn><msup><mi>τ</mi><mn>2</mn></msup></mrow>
+          </mfrac>
+          <mo>+</mo><mi>C</mi>
+        </math>
       </div>
-      <p>The first term measures the mismatch to the lab estimate. The second penalizes the correction <var>E</var> − 70. Multiplying by 2<var>s</var><sup>2</sup> leaves the minimizer unchanged and gives the squared-error objective (<var>E</var> − 60)<sup>2</sup> + <var>λ</var>(<var>E</var> − 70)<sup>2</sup>, where <var>λ</var> = <var>s</var><sup>2</sup>/<var>τ</var><sup>2</sup>.</p>
-      <p>With <var>s</var> = <var>τ</var> = 8, the two squares carry equal weight and the MAP is 65&nbsp;GPa. Halving <var>s</var> alone makes the data term four times as influential relative to the penalty. Setting the derivative to zero gives 4(<var>E</var> − 60) + (<var>E</var> − 70) = 0, hence 62&nbsp;GPa.</p>
-      <p>The same reasoning applies to a neural network. Put an independent, zero-centered Gaussian prior on each weight and the negative log prior becomes a sum of squared weights. That is L2 regularization. Here the parameter is a single correction to the 70&nbsp;GPa reference. In a network the penalty applies across many weights.</p>
+      <p><var>C</var> is constant in <var>θ</var>. A smaller <var>τ</var> puts more prior mass near <var>μ</var> and increases the cost of moving away. For neural-network weights <var>w</var><sub>j</sub>, independent zero-centered Gaussian priors with the same <var>τ</var> give the penalty ∑<sub>j</sub> <var>w</var><sub>j</sub><sup>2</sup>/(2<var>τ</var><sup>2</sup>). That is the squared L2 penalty added to the negative log likelihood.</p>
+    </section>
+
+    <section aria-labelledby="data-vs-reference">
+      <h2 id="data-vs-reference">Back to the beam: how much weight should the test get?</h2>
+      <p>We can now give the two numbers different roles. The material reference sets the prior center at <strong>70&nbsp;GPa</strong>. The prior standard deviation <var>τ</var> describes how far the actual modulus might plausibly depart from that reference. The test gives one observation, <strong>60&nbsp;GPa</strong>. We model that test estimate as Gaussian around the true <var>E</var>, with a stipulated standard deviation <var>s</var>. With both Gaussian terms in place, the beam’s MAP objective is:</p>
+      <div class="equation">
+        <math display="block" aria-label="The objective is E minus 60 squared divided by twice s squared, plus E minus 70 squared divided by twice tau squared.">
+          <mrow><mi>J</mi><mo>(</mo><mi>E</mi><mo>)</mo><mo>=</mo></mrow>
+          <mfrac>
+            <msup><mrow><mo>(</mo><mi>E</mi><mo>−</mo><mn>60</mn><mo>)</mo></mrow><mn>2</mn></msup>
+            <mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup></mrow>
+          </mfrac>
+          <mo>+</mo>
+          <mfrac>
+            <msup><mrow><mo>(</mo><mi>E</mi><mo>−</mo><mn>70</mn><mo>)</mo></mrow><mn>2</mn></msup>
+            <mrow><mn>2</mn><msup><mi>τ</mi><mn>2</mn></msup></mrow>
+          </mfrac>
+        </math>
+      </div>
+      <p>The data-fit term is zero at 60&nbsp;GPa. The prior penalty is zero at 70&nbsp;GPa and shrinks the correction <var>E</var> − 70 toward zero. Multiplying the whole objective by 2<var>s</var><sup>2</sup> preserves its minimizer, giving plain squared error plus <var>λ</var>(<var>E</var> − 70)<sup>2</sup>, with <var>λ</var> = <var>s</var><sup>2</sup>/<var>τ</var><sup>2</sup> on this scale.</p>
+      <p>With both standard deviations at 8&nbsp;GPa, the two squares get equal weight, so their compromise is 65&nbsp;GPa. <strong>If only the test standard deviation drops from 8 to 4&nbsp;GPa, which way will the MAP move?</strong> Try the <strong>More precise lab</strong> preset.</p>
+      <div id="bayes-demo" class="demo" aria-label="Interactive Bayesian parameter estimation and deflection uncertainty"></div>
+      <noscript><p>With both standard deviations at 8&nbsp;GPa, the MAP is 65&nbsp;GPa. Reducing only the lab standard deviation to 4&nbsp;GPa moves the MAP to 62&nbsp;GPa.</p></noscript>
+      <p>Halving <var>s</var> quadruples the data term’s weight relative to the prior term. Setting the derivative to zero gives 4(<var>E</var> − 60) + (<var>E</var> − 70) = 0, so the MAP is 62&nbsp;GPa. The MAP gives a single fitted modulus. The posterior distribution gives the uncertainty around it.</p>
     </section>
 
     <section aria-labelledby="one-forecast">
