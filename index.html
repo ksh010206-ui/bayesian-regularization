@@ -39,12 +39,13 @@
           </mfrac>
         </math>
       </div>
-      <p>The denominator, <var>p</var>(<var>D</var>), is the <strong>evidence</strong>. It is the likelihood averaged over the prior, ∫ <var>p</var>(<var>D</var> | <var>θ</var>)<var>p</var>(<var>θ</var>) d<var>θ</var>, and makes the posterior integrate to one. For fixed data and model, it is the same for every candidate <var>θ</var>. The <strong>maximum a posteriori estimate (MAP)</strong> is the value at the posterior’s peak. Taking the negative log turns that maximization into a minimization, and the product in the numerator becomes a sum. Dropping the constant denominator term leaves:</p>
+      <p>The denominator, <var>p</var>(<var>D</var>), is the <strong>evidence</strong>. It is the likelihood averaged over the prior, ∫ <var>p</var>(<var>D</var> | <var>θ</var>)<var>p</var>(<var>θ</var>) d<var>θ</var>, and makes the posterior integrate to one. For fixed data and model, it is the same for every candidate <var>θ</var>. The <strong>maximum a posteriori estimate (MAP)</strong> is the value at the posterior’s peak. Taking the negative log turns that maximization into a minimization, and the product in the numerator becomes a sum.</p>
+      <p>Write the negative log likelihood as <var>L</var><sub>data</sub>(<var>θ</var>) = −log <var>p</var>(<var>D</var> | <var>θ</var>). Dropping the constant denominator term leaves:</p>
       <div class="equation">
         <math display="block" aria-label="MAP minimizes the negative log likelihood minus the log prior.">
           <msub><mi>θ</mi><mtext>MAP</mtext></msub><mo>=</mo>
           <munder><mrow><mi>arg</mi><mspace width="0.2em"/><mi>min</mi></mrow><mi>θ</mi></munder>
-          <mo>[</mo><mo>−</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>D</mi><mo>∣</mo><mi>θ</mi><mo>)</mo>
+          <mo>[</mo><msub><mi>L</mi><mtext>data</mtext></msub><mo>(</mo><mi>θ</mi><mo>)</mo>
           <mo>−</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>θ</mi><mo>)</mo><mo>]</mo>
         </math>
       </div>
