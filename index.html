@@ -3,11 +3,65 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive explanation of Bayesian regularization using a material test and a beam prediction.">
   <title>A Bayesian View of Regularization</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="demo.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>A Bayesian View of Regularization</h1>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="kicker">Deep learning · Regularization</p>
+      <h1>A Bayesian View of Regularization</h1>
+      <p class="lede">A material test and a reference value disagree. How should we combine them, and what does that have to do with the squared penalty in a training loss?</p>
+    </div>
+  </header>
+
+  <main class="article">
+    <section aria-labelledby="one-input">
+      <h2 id="one-input">One uncertain input</h2>
+      <p>Imagine you are predicting how far the end of a beam moves when you push down with 4&nbsp;N. The model needs one material input, Young’s modulus <var>E</var>, which measures how stiff the material is. A reference gives <strong>70&nbsp;GPa</strong>. A test on a sample of the same material estimates <strong>60&nbsp;GPa</strong>. These are illustrative values.</p>
+      <p>The geometry and load stay fixed. The beam model gives 2.00&nbsp;mm of deflection at 70&nbsp;GPa, and deflection is inversely proportional to <var>E</var>. Entering <var>E</var> in GPa gives <var>d</var>(<var>E</var>) = 140/<var>E</var> in mm. <strong>Before moving the slider, which input will make the beam move farther, 55&nbsp;GPa or 65&nbsp;GPa?</strong></p>
+      <div id="beam-demo" class="demo" aria-label="Interactive beam deflection model"></div>
+      <noscript><p>At 55&nbsp;GPa the model predicts 2.55&nbsp;mm of deflection. At 65&nbsp;GPa it predicts 2.15&nbsp;mm.</p></noscript>
+      <p>A single input changes the prediction, and the test gives us an estimate of that input with some uncertainty. Let’s account for that uncertainty before we commit to a deflection prediction.</p>
+    </section>
+
+    <section aria-labelledby="data-vs-reference">
+      <h2 id="data-vs-reference">How much weight should the test get?</h2>
+      <p>We give <var>E</var> a <strong>prior</strong> centered at 70&nbsp;GPa with standard deviation <var>τ</var>. The larger <var>τ</var> is, the more room we allow for the material to differ from the reference. For this example we approximate the prior by a Gaussian over the plausible range of positive moduli.</p>
+      <p>The <strong>likelihood</strong> tells us how compatible each candidate <var>E</var> is with the reported estimate of 60&nbsp;GPa. We model that estimate as Gaussian noise around the true <var>E</var>, with a stipulated standard deviation <var>s</var>. A smaller <var>s</var> makes the same 60&nbsp;GPa observation stronger evidence.</p>
+      <p>Bayes’ rule gives a <strong>posterior</strong> proportional to likelihood times prior. Its peak is the maximum a posteriori estimate, or <strong>MAP</strong>. <strong>With the prior held fixed, will halving the lab estimate’s standard deviation pull the MAP closer to 60 or 70&nbsp;GPa?</strong> Try changing <var>s</var> from 8 to 4&nbsp;GPa.</p>
+      <div id="bayes-demo" class="demo" aria-label="Interactive Bayesian parameter estimation and deflection uncertainty"></div>
+      <noscript><p>With both standard deviations at 8&nbsp;GPa, the MAP is 65&nbsp;GPa. Reducing only the lab standard deviation to 4&nbsp;GPa moves the MAP to 62&nbsp;GPa.</p></noscript>
+    </section>
+
+    <section aria-labelledby="squared-penalty">
+      <h2 id="squared-penalty">Why the penalty is a square</h2>
+      <p>Maximizing the posterior is equivalent to minimizing its negative log. Logging the product turns it into a sum, and the negative log of each Gaussian contributes a square. Dropping terms independent of <var>E</var> gives</p>
+      <div class="equation" role="math" aria-label="J of E equals E minus 60 squared divided by 2 s squared, plus E minus 70 squared divided by 2 tau squared.">
+        <span aria-hidden="true"><var>J</var>(<var>E</var>) = (<var>E</var> − 60)<sup>2</sup>/(2<var>s</var><sup>2</sup>) + (<var>E</var> − 70)<sup>2</sup>/(2<var>τ</var><sup>2</sup>)</span>
+      </div>
+      <p>The first term measures the mismatch to the lab estimate. The second penalizes the correction <var>E</var> − 70. Multiplying by 2<var>s</var><sup>2</sup> leaves the minimizer unchanged and gives the squared-error objective (<var>E</var> − 60)<sup>2</sup> + <var>λ</var>(<var>E</var> − 70)<sup>2</sup>, where <var>λ</var> = <var>s</var><sup>2</sup>/<var>τ</var><sup>2</sup>.</p>
+      <p>With <var>s</var> = <var>τ</var> = 8, the two squares carry equal weight and the MAP is 65&nbsp;GPa. Halving <var>s</var> alone makes the data term four times as influential relative to the penalty. Setting the derivative to zero gives 4(<var>E</var> − 60) + (<var>E</var> − 70) = 0, hence 62&nbsp;GPa.</p>
+      <p>The same reasoning applies to a neural network. Put an independent, zero-centered Gaussian prior on each weight and the negative log prior becomes a sum of squared weights. That is L2 regularization. Here the parameter is a single correction to the 70&nbsp;GPa reference. In a network the penalty applies across many weights.</p>
+    </section>
+
+    <section aria-labelledby="one-forecast">
+      <h2 id="one-forecast">One forecast, two uncertainty ranges</h2>
+      <p>In the <a href="#bayes-demo">interactive diagram</a>, switch from <strong>Equal uncertainty</strong> to <strong>Both more precise</strong>. Both standard deviations halve from 8 to 4&nbsp;GPa. The ratio <var>λ</var> stays the same, so the MAP stays at 65&nbsp;GPa. The posterior becomes narrower because both sources of information are more precise.</p>
+      <p class="callout">At the MAP modulus, the model gives <strong>2.15&nbsp;mm</strong> in both cases. The central 95% credible range for deflection narrows from <strong>1.84–2.60&nbsp;mm</strong> to <strong>1.98–2.35&nbsp;mm</strong>.</p>
+      <p>The Gaussian posterior variance is (1/<var>s</var><sup>2</sup> + 1/<var>τ</var><sup>2</sup>)<sup>−1</sup>. The central 95% interval for <var>E</var> spans about 1.96 posterior standard deviations either side of the MAP. Passing these endpoints through the beam model reverses their order because deflection decreases as <var>E</var> increases.</p>
+      <p>The deflection interval reflects modulus uncertainty for this beam model, with the geometry and load fixed. Predicting a future sensor reading would also require a model for the sensor noise.</p>
+    </section>
+
+    <footer class="references">
+      <h2>References</h2>
+      <ol>
+        <li>Simon J. D. Prince. <a href="https://udlbook.github.io/udlbook/"><cite>Understanding Deep Learning</cite></a>. MIT Press, 2023. Chapter 9, sections 9.1.1–9.1.2.</li>
+        <li>Jochen Görtler, Rebecca Kehlbeck, and Oliver Deussen. <a href="https://distill.pub/2019/visual-exploration-gaussian-processes/"><cite>A Visual Exploration of Gaussian Processes</cite></a>. Distill, 2019. Inspiration for the interactive explanation.</li>
+      </ol>
+    </footer>
   </main>
 </body>
 </html>
