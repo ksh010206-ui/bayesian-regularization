@@ -1,116 +1,96 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="An interactive explanation of Bayesian regularization using a material test and a beam prediction.">
-  <title>A Bayesian View of Regularization</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="demo.js?v=notation" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Bayesian View of Regularization</title>
+<meta name="description" content="Fit a beam experiment with a small neural network. Explore when an L2 penalty improves predictions and when it protects a flawed simulation.">
+<link rel="stylesheet" href="styles.css?v=beam12">
+<script defer src="demo.js?v=beam12"></script>
 </head>
 <body>
-  <header class="hero">
-    <div class="hero-inner">
-      <p class="kicker">Deep learning · Regularization</p>
-      <h1>A Bayesian View of Regularization</h1>
-      <p class="lede">A material test and a reference value disagree. How should we combine them, and what does that have to do with the squared penalty in a training loss?</p>
-    </div>
-  </header>
-
-  <main class="article">
-    <section aria-labelledby="one-input">
-      <h2 id="one-input">One uncertain input</h2>
-      <p>Imagine you are predicting how far the end of a beam moves when you push down with 4&nbsp;N. The model needs one material input, Young’s modulus <math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math>, which measures how stiff the material is. A reference gives <strong>70&nbsp;GPa</strong>. A test on a sample of the same material estimates <strong>60&nbsp;GPa</strong>. These are illustrative values.</p>
-      <p>The geometry and load stay fixed. The beam model gives 2.00&nbsp;mm of deflection at 70&nbsp;GPa, and deflection is inversely proportional to <math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math>. Entering <math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math> in GPa gives <math><semantics><mrow><mi>d</mi><mrow><mo>(</mo><mi>E</mi><mo>)</mo></mrow><mo>=</mo><mfrac><mn>140</mn><mi>E</mi></mfrac></mrow><annotation encoding="application/x-tex">d(E)=\frac{140}{E}</annotation></semantics></math> in mm. <strong>Before moving the slider, which input will make the beam move farther, 55&nbsp;GPa or 65&nbsp;GPa?</strong></p>
-      <div id="beam-demo" class="demo" aria-label="Interactive beam deflection model"></div>
-      <noscript><p>At 55&nbsp;GPa the model predicts 2.55&nbsp;mm of deflection. At 65&nbsp;GPa it predicts 2.15&nbsp;mm.</p></noscript>
-      <p>The slider answers how sensitive the prediction is to <math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math>. To decide which <math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math> to use, we need to combine what we knew before the test with what the test tells us.</p>
-    </section>
-
-    <section aria-labelledby="bayes-to-map">
-      <h2 id="bayes-to-map">From Bayes’ rule to a training objective</h2>
-      <p>Let <math><semantics><mrow><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">\phi</annotation></semantics></math> be an unknown parameter and <math><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math> the observed data. The <strong>prior</strong> <math><semantics><mrow><mi mathvariant="normal">Pr</mi><mrow><mo>(</mo><mi>ϕ</mi><mo>)</mo></mrow></mrow><annotation encoding="application/x-tex">\Pr(\phi)</annotation></semantics></math> describes plausible parameter values before seeing <math><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math>. The <strong>likelihood</strong> <math><semantics><mrow><mi mathvariant="normal">Pr</mi><mrow><mo>(</mo><mi>D</mi><mo>∣</mo><mi>ϕ</mi><mo>)</mo></mrow></mrow><annotation encoding="application/x-tex">\Pr(D\mid\phi)</annotation></semantics></math> scores how well each candidate parameter explains the same observed data. Bayes’ rule combines them into the <strong>posterior</strong>:</p>
-      <div class="equation">
-        <math display="block" aria-label="Posterior equals likelihood times prior divided by the evidence."><semantics><mrow>
-          <mrow><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>ϕ</mi><mo>∣</mo><mi>D</mi><mo>)</mo><mo>=</mo></mrow>
-          <mfrac>
-            <mrow><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>D</mi><mo>∣</mo><mi>ϕ</mi><mo>)</mo><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>ϕ</mi><mo>)</mo></mrow>
-            <mrow><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>D</mi><mo>)</mo></mrow>
-          </mfrac>
-        </mrow><annotation encoding="application/x-tex">\Pr(\phi\mid D)=\frac{\Pr(D\mid\phi)\Pr(\phi)}{\Pr(D)}</annotation></semantics></math>
-      </div>
-      <p>The denominator, <math><semantics><mrow><mi mathvariant="normal">Pr</mi><mrow><mo>(</mo><mi>D</mi><mo>)</mo></mrow></mrow><annotation encoding="application/x-tex">\Pr(D)</annotation></semantics></math>, is the <strong>evidence</strong>. It is the likelihood averaged over the prior, <math><semantics><mrow><mo>∫</mo><mi mathvariant="normal">Pr</mi><mrow><mo>(</mo><mi>D</mi><mo>∣</mo><mi>ϕ</mi><mo>)</mo></mrow><mi mathvariant="normal">Pr</mi><mrow><mo>(</mo><mi>ϕ</mi><mo>)</mo></mrow><mspace width="0.15em"/><mi mathvariant="normal">d</mi><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">\int\Pr(D\mid\phi)\Pr(\phi)\,\mathrm{d}\phi</annotation></semantics></math>, and makes the posterior integrate to one. For fixed data and model, it is the same for every candidate <math><semantics><mrow><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">\phi</annotation></semantics></math>. The <strong>maximum a posteriori estimate (MAP)</strong> is the value at the posterior’s peak. Taking the negative log turns that maximization into a minimization, and the product in the numerator becomes a sum.</p>
-      <p>Write the negative log likelihood as <math><semantics><mrow><mi>L</mi><mrow><mo>[</mo><mi>ϕ</mi><mo>]</mo></mrow><mo>=</mo><mo>−</mo><mi mathvariant="normal">log</mi><mi mathvariant="normal">Pr</mi><mrow><mo>(</mo><mi>D</mi><mo>∣</mo><mi>ϕ</mi><mo>)</mo></mrow></mrow><annotation encoding="application/x-tex">L[\phi]=-\log\Pr(D\mid\phi)</annotation></semantics></math>. Dropping the constant denominator term leaves:</p>
-      <div class="equation">
-        <math display="block" aria-label="MAP minimizes the negative log likelihood minus the log prior."><semantics><mrow>
-          <mover accent="true"><mi>ϕ</mi><mo>^</mo></mover><mo>=</mo>
-          <munder><mrow><mi>arg</mi><mspace width="0.2em"/><mi>min</mi></mrow><mi>ϕ</mi></munder>
-          <mo>[</mo><mi>L</mi><mo>[</mo><mi>ϕ</mi><mo>]</mo>
-          <mo>−</mo><mi>log</mi><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>ϕ</mi><mo>)</mo><mo>]</mo>
-        </mrow><annotation encoding="application/x-tex">\hat\phi=\mathop{\arg\min}_{\phi}\left[L[\phi]-\log\Pr(\phi)\right]</annotation></semantics></math>
-      </div>
-      <p><math><semantics><mrow><mi>L</mi><mrow><mo>[</mo><mi>ϕ</mi><mo>]</mo></mrow></mrow><annotation encoding="application/x-tex">L[\phi]</annotation></semantics></math> is the data-fit loss and <math><semantics><mrow><mi>λ</mi><mo>⋅</mo><mi>g</mi><mrow><mo>[</mo><mi>ϕ</mi><mo>]</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda\cdot g[\phi]</annotation></semantics></math> is the prior penalty <math><semantics><mrow><mo>−</mo><mi mathvariant="normal">log</mi><mi mathvariant="normal">Pr</mi><mrow><mo>(</mo><mi>ϕ</mi><mo>)</mo></mrow></mrow><annotation encoding="application/x-tex">-\log\Pr(\phi)</annotation></semantics></math>, up to a constant.</p>
-    </section>
-
-    <section aria-labelledby="squared-penalty">
-      <h2 id="squared-penalty">Why a Gaussian prior gives L2</h2>
-      <p>A Gaussian prior with mean <math><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math> and variance <math><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma^2</annotation></semantics></math> has a density proportional to the exponential below.</p>
-      <div class="equation">
-        <math display="block"><semantics><mrow><mi mathvariant="normal">exp</mi><mrow><mo>[</mo><mo>−</mo><mfrac><msup><mrow><mo>(</mo><mi>ϕ</mi><mo>−</mo><mi>μ</mi><mo>)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup></mrow></mfrac><mo>]</mo></mrow></mrow><annotation encoding="application/x-tex">\exp\left[-\frac{(\phi-\mu)^2}{2\sigma^2}\right]</annotation></semantics></math>
-      </div>
-      <p>The negative log cancels the exponential and changes the sign, leaving the squared distance from the prior center:</p>
-      <div class="equation">
-        <math display="block" aria-label="Negative log prior equals phi minus mu squared divided by twice sigma squared, plus a constant."><semantics><mrow>
-          <mrow><mo>−</mo><mi>log</mi><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>ϕ</mi><mo>)</mo><mo>=</mo></mrow>
-          <mfrac>
-            <msup><mrow><mo>(</mo><mi>ϕ</mi><mo>−</mo><mi>μ</mi><mo>)</mo></mrow><mn>2</mn></msup>
-            <mrow><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup></mrow>
-          </mfrac>
-          <mo>+</mo><mi>C</mi>
-        </mrow><annotation encoding="application/x-tex">-\log\Pr(\phi)=\frac{(\phi-\mu)^2}{2\sigma^2}+C</annotation></semantics></math>
-      </div>
-      <p><math><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math> is constant in <math><semantics><mrow><mi>ϕ</mi></mrow><annotation encoding="application/x-tex">\phi</annotation></semantics></math>. A smaller standard deviation <math><semantics><mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma</annotation></semantics></math> puts more prior mass near <math><semantics><mrow><mi>μ</mi></mrow><annotation encoding="application/x-tex">\mu</annotation></semantics></math> and increases the cost of moving away. For neural-network weights <math><semantics><mrow><msub><mi>ϕ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\phi_j</annotation></semantics></math>, independent zero-centered Gaussian priors with the same <math><semantics><mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma</annotation></semantics></math> give the penalty <math><semantics><mrow><mfrac><mrow><msub><mo>∑</mo><mi>j</mi></msub><msup><msub><mi>ϕ</mi><mi>j</mi></msub><mn>2</mn></msup></mrow><mrow><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\frac{\sum_j\phi_j^2}{2\sigma^2}</annotation></semantics></math>. That is the squared L2 penalty added to the negative log likelihood.</p>
-    </section>
-
-    <section aria-labelledby="data-vs-reference">
-      <h2 id="data-vs-reference">Back to the beam: how much weight should the test get?</h2>
-      <p>We can now give the two numbers different roles. The material reference sets the prior center at <strong>70&nbsp;GPa</strong>. The prior standard deviation <math><semantics><mrow><msub><mi>σ</mi><mtext>prior</mtext></msub></mrow><annotation encoding="application/x-tex">\sigma_{\mathrm{prior}}</annotation></semantics></math> describes how far the actual modulus might plausibly depart from that reference. The test gives one observation, <strong>60&nbsp;GPa</strong>. We model that test estimate as Gaussian around the true <math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math>, with a stipulated standard deviation <math><semantics><mrow><msub><mi>σ</mi><mtext>lab</mtext></msub></mrow><annotation encoding="application/x-tex">\sigma_{\mathrm{lab}}</annotation></semantics></math>. With both Gaussian terms in place, the beam’s MAP objective is:</p>
-      <div class="equation">
-        <math display="block" aria-label="The objective is E minus 60 squared divided by twice sigma lab squared, plus E minus 70 squared divided by twice sigma prior squared."><semantics><mrow>
-          <mrow><mi>J</mi><mo>(</mo><mi>E</mi><mo>)</mo><mo>=</mo></mrow>
-          <mfrac>
-            <msup><mrow><mo>(</mo><mi>E</mi><mo>−</mo><mn>60</mn><mo>)</mo></mrow><mn>2</mn></msup>
-            <mrow><mn>2</mn><msup><msub><mi>σ</mi><mtext>lab</mtext></msub><mn>2</mn></msup></mrow>
-          </mfrac>
-          <mo>+</mo>
-          <mfrac>
-            <msup><mrow><mo>(</mo><mi>E</mi><mo>−</mo><mn>70</mn><mo>)</mo></mrow><mn>2</mn></msup>
-            <mrow><mn>2</mn><msup><msub><mi>σ</mi><mtext>prior</mtext></msub><mn>2</mn></msup></mrow>
-          </mfrac>
-        </mrow><annotation encoding="application/x-tex">J(E)=\frac{(E-60)^2}{2\sigma_{\mathrm{lab}}^2}+\frac{(E-70)^2}{2\sigma_{\mathrm{prior}}^2}</annotation></semantics></math>
-      </div>
-      <p>The data-fit term is zero at 60&nbsp;GPa. The prior penalty is zero at 70&nbsp;GPa and shrinks the correction <math><semantics><mrow><mi>E</mi><mo>−</mo><mn>70</mn></mrow><annotation encoding="application/x-tex">E-70</annotation></semantics></math> toward zero. Multiplying the whole objective by <math><semantics><mrow><mn>2</mn><msup><msub><mi>σ</mi><mtext>lab</mtext></msub><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">2\sigma_{\mathrm{lab}}^2</annotation></semantics></math> preserves its minimizer, giving plain squared error plus <math><semantics><mrow><mi>λ</mi><msup><mrow><mo>(</mo><mi>E</mi><mo>−</mo><mn>70</mn><mo>)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\lambda(E-70)^2</annotation></semantics></math>, with <math><semantics><mrow><mi>λ</mi><mo>=</mo><mfrac><msup><msub><mi>σ</mi><mtext>lab</mtext></msub><mn>2</mn></msup><msup><msub><mi>σ</mi><mtext>prior</mtext></msub><mn>2</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">\lambda=\frac{\sigma_{\mathrm{lab}}^2}{\sigma_{\mathrm{prior}}^2}</annotation></semantics></math> on this scale.</p>
-      <p>With both standard deviations at 8&nbsp;GPa, the two squares get equal weight, so their compromise is 65&nbsp;GPa. <strong>If only the test standard deviation drops from 8 to 4&nbsp;GPa, which way will the MAP move?</strong> Try the <strong>More precise lab</strong> preset.</p>
-      <div id="bayes-demo" class="demo" aria-label="Interactive Bayesian parameter estimation and deflection uncertainty"></div>
-      <noscript><p>With both standard deviations at 8&nbsp;GPa, the MAP is 65&nbsp;GPa. Reducing only the lab standard deviation to 4&nbsp;GPa moves the MAP to 62&nbsp;GPa.</p></noscript>
-      <p>Halving <math><semantics><mrow><msub><mi>σ</mi><mtext>lab</mtext></msub></mrow><annotation encoding="application/x-tex">\sigma_{\mathrm{lab}}</annotation></semantics></math> quadruples the data term’s weight relative to the prior term. Setting the derivative to zero gives <math><semantics><mrow><mn>4</mn><mrow><mo>(</mo><mi>E</mi><mo>−</mo><mn>60</mn><mo>)</mo></mrow><mo>+</mo><mrow><mo>(</mo><mi>E</mi><mo>−</mo><mn>70</mn><mo>)</mo></mrow><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">4(E-60)+(E-70)=0</annotation></semantics></math>, so the MAP is 62&nbsp;GPa. The MAP gives a single fitted modulus. The posterior distribution gives the uncertainty around it.</p>
-    </section>
-
-    <section aria-labelledby="one-forecast">
-      <h2 id="one-forecast">One forecast, two uncertainty ranges</h2>
-      <p>In the <a href="#bayes-demo">interactive diagram</a>, switch from <strong>Equal uncertainty</strong> to <strong>Both more precise</strong>. Both standard deviations halve from 8 to 4&nbsp;GPa. The ratio <math><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math> stays the same, so the MAP stays at 65&nbsp;GPa. The posterior becomes narrower because both sources of information are more precise.</p>
-      <p class="callout">At the MAP modulus, the model gives <strong>2.15&nbsp;mm</strong> in both cases. The central 95% credible range for deflection narrows from <strong>1.84–2.60&nbsp;mm</strong> to <strong>1.98–2.35&nbsp;mm</strong>.</p>
-      <p>For the Gaussian posterior, <math><semantics><mrow><msup><msub><mi>σ</mi><mtext>post</mtext></msub><mn>2</mn></msup><mo>=</mo><msup><mrow><mo>(</mo><mfrac><mn>1</mn><msup><msub><mi>σ</mi><mtext>lab</mtext></msub><mn>2</mn></msup></mfrac><mo>+</mo><mfrac><mn>1</mn><msup><msub><mi>σ</mi><mtext>prior</mtext></msub><mn>2</mn></msup></mfrac><mo>)</mo></mrow><mrow><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\sigma_{\mathrm{post}}^2=\left(\frac{1}{\sigma_{\mathrm{lab}}^2}+\frac{1}{\sigma_{\mathrm{prior}}^2}\right)^{-1}</annotation></semantics></math>. The central 95% interval for <math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math> spans about 1.96 posterior standard deviations either side of the MAP. Passing these endpoints through the beam model reverses their order because deflection decreases as <math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math> increases.</p>
-      <p>The deflection interval reflects modulus uncertainty for this beam model, with the geometry and load fixed. Predicting a future sensor reading would also require a model for the sensor noise.</p>
-    </section>
-
-    <footer class="references">
-      <h2>References</h2>
-      <ol>
-        <li>Simon J. D. Prince. <a href="https://udlbook.github.io/udlbook/"><cite>Understanding Deep Learning</cite></a>. MIT Press, 2023. Sections 5.3 and 9.1.1–9.1.2.</li>
-        <li>Jochen Görtler, Rebecca Kehlbeck, and Oliver Deussen. <a href="https://distill.pub/2019/visual-exploration-gaussian-processes/"><cite>A Visual Exploration of Gaussian Processes</cite></a>. Distill, 2019. Inspiration for the interactive explanation.</li>
-      </ol>
-    </footer>
-  </main>
-</body>
-</html>
+<header class="hero">
+<p class="kicker">Deep learning &nbsp; / &nbsp; Chapter 9</p>
+<h1>A Bayesian View of Regularization</h1>
+<p class="lede">A neural network fits every measurement perfectly. Why would we deliberately make the fit worse?</p>
+</header>
+<main class="article">
+<noscript>Enable JavaScript to explore the graphs. The worked comparisons below use the same data.</noscript>
+<section>
+<h2>Would you trust a perfect fit?</h2>
+<p>Push down on a beam and its tip moves. A simulation predicts half a millimeter of movement for every newton of force. At 4 N, it predicts 2 mm. Our sensor reads 2.52 mm. How much of that 0.52 mm gap should we teach a network to reproduce?</p>
+<p>Call the load <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math> and the measured displacement <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math>. We keep the simulation and train a small network to correct it.</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>f</mi><mo stretchy="false">[</mo><mi>x</mi><mo separator="true">,</mo><mi>𝝓</mi><mo stretchy="false">]</mo><mo>=</mo><munder><munder><mrow><mn>0.5</mn><mi>x</mi></mrow><mo stretchy="true">⏟</mo></munder><mtext>simulation</mtext></munder><mo>+</mo><munder><munder><mrow><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mn>6</mn></munderover><msub><mi>ϕ</mi><mi>j</mi></msub><msub><mi>h</mi><mi>j</mi></msub><mo stretchy="false">[</mo><mi>x</mi><mo stretchy="false">]</mo></mrow><mo stretchy="true">⏟</mo></munder><mtext>learned correction</mtext></munder></mrow><annotation encoding="application/x-tex">f[x,\boldsymbol{\phi}]=\underbrace{0.5x}_{\text{simulation}}+\underbrace{\sum_{j=1}^6\phi_j h_j[x]}_{\text{learned correction}}</annotation></semantics></math></div>
+<p>Each hidden ReLU unit acts like a ramp. It stays at zero until the load reaches its threshold, then rises linearly. The six thresholds are fixed at 0 through 5 N. We learn only the six output weights <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\phi_j</annotation></semantics></math>. Each weight changes the slope where its ramp starts.</p>
+<p>Six weights let us hit all six training points. Before revealing the other measurements, look at the bend around 3 N. Would you expect it to appear again?</p>
+<figure class="demo" id="perfect">
+<div class="bar"><h3>Predicting between measurements</h3><button id="reveal" aria-pressed="false">Reveal validation data</button></div>
+<div class="legend"><span>Simulation</span><span>Prediction</span><span>Training</span><span hidden id="key">Validation</span></div>
+<svg id="first" role="img" aria-label="Beam displacement versus load"></svg>
+<div class="scores" aria-live="polite"><div>Training RMSE<strong>0.000 mm</strong></div><div>Validation RMSE<strong id="held">Hidden</strong></div></div>
+<figcaption>All measurements are synthetic. We generated them around <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>=</mo><mn>0.6</mn><mi>x</mi></mrow><annotation encoding="application/x-tex">y=0.6x</annotation></semantics></math> with small offsets. Only the black points enter the fit.</figcaption>
+</figure>
+<p>At 2.5 N the network predicts 1.41 mm. The held-out reading is 1.52 mm. Fitting the dips on either side pulled the prediction down. This is the risk of <strong>overfitting</strong>. A model can learn quirks of one experiment that fail to repeat.</p>
+</section>
+<section>
+<h2>Put a price on large weights</h2>
+<p>For <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">I</annotation></semantics></math> training examples, the data loss <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo stretchy="false">[</mo><mi>𝝓</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">L[\boldsymbol{\phi}]</annotation></semantics></math> sums the squared prediction errors. Explicit regularization adds a penalty <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false">[</mo><mi>𝝓</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">g[\boldsymbol{\phi}]</annotation></semantics></math> to that loss. With squared L2 regularization, we solve</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>𝝓</mi><mo>^</mo></mover><mo>=</mo><munder><mo>arg min</mo><mi>𝝓</mi></munder><mrow><mo fence="true">[</mo><mi>L</mi><mo stretchy="false">[</mo><mi>𝝓</mi><mo stretchy="false">]</mo><mo>+</mo><mi>λ</mi><mo>⋅</mo><mi>g</mi><mo stretchy="false">[</mo><mi>𝝓</mi><mo stretchy="false">]</mo><mo fence="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">\hat{\boldsymbol{\phi}}=\underset{\boldsymbol{\phi}}{\arg\min}\left[L[\boldsymbol{\phi}]+\lambda\cdot g[\boldsymbol{\phi}]\right]</annotation></semantics></math></div>
+<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo stretchy="false">[</mo><mi>𝝓</mi><mo stretchy="false">]</mo><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>I</mi></msubsup><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mi>𝝓</mi><mo stretchy="false">]</mo><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">L[\boldsymbol{\phi}]=\sum_{i=1}^{I}(y_i-f[x_i,\boldsymbol{\phi}])^2</annotation></semantics></math>
+<math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false">[</mo><mi>𝝓</mi><mo stretchy="false">]</mo><mo>=</mo><msub><mo>∑</mo><mi>j</mi></msub><msubsup><mi>ϕ</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">g[\boldsymbol{\phi}]=\sum_j\phi_j^2</annotation></semantics></math>
+<p>A sharp turn requires a large change in slope, which costs us a large squared weight. Increase <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math> to make such turns more expensive. Can you lower validation error while training error rises?</p>
+<figure class="demo" id="regularization">
+<div class="bar"><h3>Same data, different penalties</h3><div class="presets"><button data-v="0">None</button><button data-v="1">Moderate</button><button data-v="100">Strong</button></div></div>
+<label for="strength">Penalty strength <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math> <output id="lambda"></output></label>
+<input id="strength" type="range" min="0" max="101" value="0">
+<div class="legend"><span>Simulation</span><span>Prediction</span><span>Training</span><span>Validation</span></div>
+<svg id="fit" role="img" aria-label="Fitted beam response"></svg>
+<div class="scores" aria-live="polite"><div>Training RMSE<strong id="train"></strong></div><div>Validation RMSE<strong id="valid"></strong></div><div>Squared weights <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mo>∑</mo><mi>j</mi></msub><msubsup><mi>ϕ</mi><mi>j</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sum_j\phi_j^2</annotation></semantics></math><strong id="weights"></strong></div></div>
+<svg id="errors" role="img" aria-label="Training and validation RMSE across penalty strengths"></svg>
+<figcaption>The marker tracks your setting. Both curves show root mean squared error (RMSE) in millimeters, excluding the penalty. The scale after zero is logarithmic.</figcaption>
+</figure>
+<p>At <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda=1</annotation></semantics></math>, training RMSE rises to 0.072 mm while validation RMSE falls from 0.056 to 0.030 mm. At <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">\lambda=100</annotation></semantics></math>, validation RMSE climbs to 0.131 mm. Now the network <strong>underfits</strong>. Shrinking the correction too much leaves the simulation’s systematic error in place.</p>
+</section>
+<section>
+<h2>Why a square?</h2>
+<p>We chose to penalize large weights. What assumption about the weights leads to this particular penalty?</p>
+<p>Start with <strong>maximum likelihood</strong>. Assuming independent measurement errors, we multiply the probability densities <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>∣</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mi>𝝓</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\Pr(y_i\mid x_i,\boldsymbol{\phi})</annotation></semantics></math> of the observed readings given their loads and the weights.</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>𝝓</mi><mo>^</mo></mover><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">L</mi></mrow></msub><mo>=</mo><munder><mo>arg max</mo><mi>𝝓</mi></munder><munderover><mo>∏</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>I</mi></munderover><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>∣</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mi>𝝓</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat{\boldsymbol{\phi}}_{\mathrm{ML}}=\underset{\boldsymbol{\phi}}{\arg\max}\prod_{i=1}^{I}\Pr(y_i\mid x_i,\boldsymbol{\phi})</annotation></semantics></math></div>
+<p>With Gaussian noise of variance <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_{\mathrm{noise}}^2</annotation></semantics></math> around each prediction, the negative log of this product is <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo stretchy="false">[</mo><mi>𝝓</mi><mo stretchy="false">]</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mn>2</mn><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi></mrow><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">L[\boldsymbol{\phi}]/(2\sigma_{\mathrm{noise}}^2)</annotation></semantics></math> plus a constant. Minimizing it gives the unregularized fit.</p>
+<p>Now suppose we expect small corrections before seeing any readings. We encode that belief in a <strong>prior</strong> <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>𝝓</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\Pr(\boldsymbol{\phi})</annotation></semantics></math>. By Bayes’ rule, the posterior is proportional to the prior times the likelihood. Its peak gives the maximum a posteriori (MAP) estimate.</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>𝝓</mi><mo>^</mo></mover><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">A</mi><mi mathvariant="normal">P</mi></mrow></msub><mo>=</mo><munder><mo>arg max</mo><mi>𝝓</mi></munder><mrow><mo fence="true">[</mo><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>𝝓</mi><mo stretchy="false">)</mo><munderover><mo>∏</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>I</mi></munderover><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>∣</mo><msub><mi>x</mi><mi>i</mi></msub><mo separator="true">,</mo><mi>𝝓</mi><mo stretchy="false">)</mo><mo fence="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">\hat{\boldsymbol{\phi}}_{\mathrm{MAP}}=\underset{\boldsymbol{\phi}}{\arg\max}\left[\Pr(\boldsymbol{\phi})\prod_{i=1}^{I}\Pr(y_i\mid x_i,\boldsymbol{\phi})\right]</annotation></semantics></math></div>
+<p>Taking the negative log turns the product into a sum. The prior contributes an extra cost. For independent, zero-centered Gaussian weights with common variance <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\sigma_{\mathrm{prior}}^2</annotation></semantics></math>, that cost is quadratic.</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>𝝓</mi><mo stretchy="false">)</mo><mo>∝</mo><mi>exp</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">[</mo><mo>−</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>ϕ</mi><mi>j</mi><mn>2</mn></msubsup></mrow><mrow><mn>2</mn><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mn>2</mn></msubsup></mrow></mfrac><mo fence="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">\Pr(\boldsymbol{\phi})\propto\exp\!\left[-\frac{\sum_j\phi_j^2}{2\sigma_{\mathrm{prior}}^2}\right]</annotation></semantics></math></div>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo>−</mo><mi>log</mi><mo>⁡</mo><mi>Pr</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>𝝓</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>ϕ</mi><mi>j</mi><mn>2</mn></msubsup></mrow><mrow><mn>2</mn><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mn>2</mn></msubsup></mrow></mfrac><mo>+</mo><mi>C</mi></mrow><annotation encoding="application/x-tex">-\log\Pr(\boldsymbol{\phi})=\frac{\sum_j\phi_j^2}{2\sigma_{\mathrm{prior}}^2}+C</annotation></semantics></math></div>
+<p>Drop constants independent of the weights and combine the two costs.</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mover accent="true"><mi>𝝓</mi><mo>^</mo></mover><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">A</mi><mi mathvariant="normal">P</mi></mrow></msub><mo>=</mo><munder><mo>arg min</mo><mi>𝝓</mi></munder><mrow><mo fence="true">[</mo><mfrac><mrow><mi>L</mi><mo stretchy="false">[</mo><mi>𝝓</mi><mo stretchy="false">]</mo></mrow><mrow><mn>2</mn><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi></mrow><mn>2</mn></msubsup></mrow></mfrac><mo>+</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>ϕ</mi><mi>j</mi><mn>2</mn></msubsup></mrow><mrow><mn>2</mn><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mn>2</mn></msubsup></mrow></mfrac><mo fence="true">]</mo></mrow></mrow><annotation encoding="application/x-tex">\hat{\boldsymbol{\phi}}_{\mathrm{MAP}}=\underset{\boldsymbol{\phi}}{\arg\min}\left[\frac{L[\boldsymbol{\phi}]}{2\sigma_{\mathrm{noise}}^2}+\frac{\sum_j\phi_j^2}{2\sigma_{\mathrm{prior}}^2}\right]</annotation></semantics></math></div>
+<p>Multiplying by <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">2\sigma_{\mathrm{noise}}^2</annotation></semantics></math> preserves the minimizing weights. We recover exactly the slider’s objective, with</p>
+<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><menclose notation="box"><mstyle scriptlevel="0" displaystyle="false"><mstyle scriptlevel="0" displaystyle="false"><mstyle scriptlevel="0" displaystyle="true"><mrow><mi>λ</mi><mo>=</mo><mfrac><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi></mrow><mn>2</mn></msubsup><msubsup><mi>σ</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mn>2</mn></msubsup></mfrac></mrow></mstyle></mstyle></mstyle></menclose><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\boxed{\lambda=\frac{\sigma_{\mathrm{noise}}^2}{\sigma_{\mathrm{prior}}^2}}.</annotation></semantics></math></div>
+<p>This ratio assumes a <em>sum</em> of squared errors. Using the mean instead would divide the corresponding penalty coefficient by <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">I</annotation></semantics></math>.</p>
+</section>
+<section>
+<h2>What if the simulation is wrong?</h2>
+<p>Here is the catch. Zero weights leave the simulation untouched. How much could a strong prior hurt if the simulated beam were too stiff?</p>
+<p>Try <strong>Tight prior</strong>, then move the simulated slope from 0.60 to 0.40. The measurements stay fixed. Which assumption would you revise?</p>
+<figure class="demo" id="prior">
+<div class="bar"><h3>How much correction will you allow?</h3><div class="presets"><button id="equal">Equal scales</button><button id="tight">Tight prior</button></div></div>
+<div class="controls">
+<div><label for="noise">Assumed noise <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\sigma_{\mathrm{noise}}</annotation></semantics></math> <output id="nv"></output></label><input type="range" id="noise" min="0.02" max="0.20" step="0.01" value="0.10"></div>
+<div><label for="width">Prior width <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\sigma_{\mathrm{prior}}</annotation></semantics></math> <output id="wv"></output></label><input type="range" id="width" min="0.01" max="0.30" step="0.01" value="0.10"></div>
+<div><label for="slope">Simulated slope <output id="sv"></output></label><input type="range" id="slope" min="0.40" max="0.60" step="0.01" value="0.60"></div>
+</div>
+<div class="scores" aria-live="polite"><div>Implied <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math><strong id="ratio"></strong></div><div>Validation RMSE<strong id="score"></strong></div></div>
+<div class="legend"><span>Simulation</span><span>Prediction</span><span>Training</span><span>Validation</span></div>
+<div class="pair"><svg id="compare" role="img" aria-label="Corrected simulation and held-out data"></svg><svg id="density" role="img" aria-label="Prior density for one output weight"></svg></div>
+<figcaption>The two <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma</annotation></semantics></math> controls are standard deviations for sensor noise and individual weights. Changing either never redraws the data. The green curve shows the prior for one weight.</figcaption>
+</figure>
+<p>At <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">\lambda=100</annotation></semantics></math>, validation RMSE jumps from 0.029 to 0.259 mm as the slope falls. The same penalty protects an accurate simulation in one case and preserves a large error in the other.</p>
+<p class="callout"><strong>What does zero mean in your model?</strong> In this network, shrinking weights pulls predictions toward the simulator. Before choosing how strongly to regularize, ask whether that is where you want your model to go.</p>
+<details><summary>Reproduce the experiment</summary>
+<p>Use loads in N and displacements in mm, with <math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>j</mi></msub><mo stretchy="false">[</mo><mi>x</mi><mo stretchy="false">]</mo><mo>=</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mi>x</mi><mo>−</mo><mo stretchy="false">(</mo><mi>j</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">h_j[x]=\max(0,x-(j-1))</annotation></semantics></math>. Training loads 1 through 6 give readings 0.69, 1.12, 1.70, 2.52, 3.06, 3.55. Validation loads 0.5 through 5.5 in steps of 1 give 0.32, 0.86, 1.52, 2.07, 2.74, 3.29. The fit uses ridge regression on the six ramps. Validation guides the comparison, so these numbers are specific to this split.</p></details>
+</section>
+<footer class="references">
+<h2>References</h2>
+<ol><li>Simon J. D. Prince. <a href="https://udlbook.github.io/udlbook/"><cite>Understanding Deep Learning</cite></a>. MIT Press, 2023. Sections 5.3 and 9.1, equations (9.1)–(9.5).</li>
+<li>Jochen Görtler, Rebecca Kehlbeck, and Oliver Deussen. <a href="https://distill.pub/2019/visual-exploration-gaussian-processes/"><cite>A Visual Exploration of Gaussian Processes</cite></a>. Distill, 2019. Inspiration for the interactive format.</li></ol>
+</footer></main></body></html>
