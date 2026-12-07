@@ -108,11 +108,11 @@
       </div>
       <div class="demo-controls">
         <div class="demo-control">
-          <label for="prior-sd">Prior (reference) standard deviation <span id="prior-sd-label"></span></label>
+          <label for="prior-sd">Prior standard deviation σ<sub>prior</sub> <span id="prior-sd-label"></span></label>
           <input id="prior-sd" type="range" min="2" max="16" step="1" value="8">
         </div>
         <div class="demo-control">
-          <label for="lab-sd">Lab estimate standard deviation <span id="lab-sd-label"></span></label>
+          <label for="lab-sd">Lab standard deviation σ<sub>lab</sub> <span id="lab-sd-label"></span></label>
           <input id="lab-sd" type="range" min="2" max="16" step="1" value="8">
         </div>
       </div>

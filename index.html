@@ -29,81 +29,81 @@
 
     <section aria-labelledby="bayes-to-map">
       <h2 id="bayes-to-map">From Bayes’ rule to a training objective</h2>
-      <p>Let <var>θ</var> be an unknown parameter and <var>D</var> the observed data. The <strong>prior</strong> <var>p</var>(<var>θ</var>) describes plausible parameter values before seeing <var>D</var>. The <strong>likelihood</strong> <var>p</var>(<var>D</var> | <var>θ</var>) scores how well each candidate parameter explains the same observed data. Bayes’ rule combines them into the <strong>posterior</strong>:</p>
+      <p>Let <var>ϕ</var> be an unknown parameter and <var>D</var> the observed data. The <strong>prior</strong> <var>Pr</var>(<var>ϕ</var>) describes plausible parameter values before seeing <var>D</var>. The <strong>likelihood</strong> <var>Pr</var>(<var>D</var> | <var>ϕ</var>) scores how well each candidate parameter explains the same observed data. Bayes’ rule combines them into the <strong>posterior</strong>:</p>
       <div class="equation">
         <math display="block" aria-label="Posterior equals likelihood times prior divided by the evidence.">
-          <mrow><mi>p</mi><mo>(</mo><mi>θ</mi><mo>∣</mo><mi>D</mi><mo>)</mo><mo>=</mo></mrow>
+          <mrow><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>ϕ</mi><mo>∣</mo><mi>D</mi><mo>)</mo><mo>=</mo></mrow>
           <mfrac>
-            <mrow><mi>p</mi><mo>(</mo><mi>D</mi><mo>∣</mo><mi>θ</mi><mo>)</mo><mi>p</mi><mo>(</mo><mi>θ</mi><mo>)</mo></mrow>
-            <mrow><mi>p</mi><mo>(</mo><mi>D</mi><mo>)</mo></mrow>
+            <mrow><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>D</mi><mo>∣</mo><mi>ϕ</mi><mo>)</mo><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>ϕ</mi><mo>)</mo></mrow>
+            <mrow><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>D</mi><mo>)</mo></mrow>
           </mfrac>
         </math>
       </div>
-      <p>The denominator, <var>p</var>(<var>D</var>), is the <strong>evidence</strong>. It is the likelihood averaged over the prior, ∫ <var>p</var>(<var>D</var> | <var>θ</var>)<var>p</var>(<var>θ</var>) d<var>θ</var>, and makes the posterior integrate to one. For fixed data and model, it is the same for every candidate <var>θ</var>. The <strong>maximum a posteriori estimate (MAP)</strong> is the value at the posterior’s peak. Taking the negative log turns that maximization into a minimization, and the product in the numerator becomes a sum.</p>
-      <p>Write the negative log likelihood as <var>L</var><sub>data</sub>(<var>θ</var>) = −log <var>p</var>(<var>D</var> | <var>θ</var>). Dropping the constant denominator term leaves:</p>
+      <p>The denominator, <var>Pr</var>(<var>D</var>), is the <strong>evidence</strong>. It is the likelihood averaged over the prior, ∫ <var>Pr</var>(<var>D</var> | <var>ϕ</var>)<var>Pr</var>(<var>ϕ</var>) d<var>ϕ</var>, and makes the posterior integrate to one. For fixed data and model, it is the same for every candidate <var>ϕ</var>. The <strong>maximum a posteriori estimate (MAP)</strong> is the value at the posterior’s peak. Taking the negative log turns that maximization into a minimization, and the product in the numerator becomes a sum.</p>
+      <p>Write the negative log likelihood as <var>L</var>[<var>ϕ</var>] = −log <var>Pr</var>(<var>D</var> | <var>ϕ</var>). Dropping the constant denominator term leaves:</p>
       <div class="equation">
         <math display="block" aria-label="MAP minimizes the negative log likelihood minus the log prior.">
-          <msub><mi>θ</mi><mtext>MAP</mtext></msub><mo>=</mo>
-          <munder><mrow><mi>arg</mi><mspace width="0.2em"/><mi>min</mi></mrow><mi>θ</mi></munder>
-          <mo>[</mo><msub><mi>L</mi><mtext>data</mtext></msub><mo>(</mo><mi>θ</mi><mo>)</mo>
-          <mo>−</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>θ</mi><mo>)</mo><mo>]</mo>
+          <mover accent="true"><mi>ϕ</mi><mo>^</mo></mover><mo>=</mo>
+          <munder><mrow><mi>arg</mi><mspace width="0.2em"/><mi>min</mi></mrow><mi>ϕ</mi></munder>
+          <mo>[</mo><mi>L</mi><mo>[</mo><mi>ϕ</mi><mo>]</mo>
+          <mo>−</mo><mi>log</mi><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>ϕ</mi><mo>)</mo><mo>]</mo>
         </math>
       </div>
-      <p>The first term is a data-fit loss. The second is a penalty whose shape depends on the prior.</p>
+      <p>In the book’s notation, <var>L</var>[<var>ϕ</var>] is the data-fit loss and <var>λ</var> · <var>g</var>[<var>ϕ</var>] is the prior penalty −log <var>Pr</var>(<var>ϕ</var>), up to a constant.</p>
     </section>
 
     <section aria-labelledby="squared-penalty">
       <h2 id="squared-penalty">Why a Gaussian prior gives L2</h2>
-      <p>A Gaussian prior with mean <var>μ</var> and standard deviation <var>τ</var> has a density proportional to exp[−(<var>θ</var> − <var>μ</var>)<sup>2</sup>/(2<var>τ</var><sup>2</sup>)]. The negative log cancels the exponential and changes the sign, leaving the squared distance from the prior center:</p>
+      <p>A Gaussian prior with mean <var>μ</var> and variance <var>σ</var><sup>2</sup> has a density proportional to exp[−(<var>ϕ</var> − <var>μ</var>)<sup>2</sup>/(2<var>σ</var><sup>2</sup>)]. The negative log cancels the exponential and changes the sign, leaving the squared distance from the prior center:</p>
       <div class="equation">
-        <math display="block" aria-label="Negative log prior equals theta minus mu squared divided by twice tau squared, plus a constant.">
-          <mrow><mo>−</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>θ</mi><mo>)</mo><mo>=</mo></mrow>
+        <math display="block" aria-label="Negative log prior equals phi minus mu squared divided by twice sigma squared, plus a constant.">
+          <mrow><mo>−</mo><mi>log</mi><mi mathvariant="normal">Pr</mi><mo>(</mo><mi>ϕ</mi><mo>)</mo><mo>=</mo></mrow>
           <mfrac>
-            <msup><mrow><mo>(</mo><mi>θ</mi><mo>−</mo><mi>μ</mi><mo>)</mo></mrow><mn>2</mn></msup>
-            <mrow><mn>2</mn><msup><mi>τ</mi><mn>2</mn></msup></mrow>
+            <msup><mrow><mo>(</mo><mi>ϕ</mi><mo>−</mo><mi>μ</mi><mo>)</mo></mrow><mn>2</mn></msup>
+            <mrow><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup></mrow>
           </mfrac>
           <mo>+</mo><mi>C</mi>
         </math>
       </div>
-      <p><var>C</var> is constant in <var>θ</var>. A smaller <var>τ</var> puts more prior mass near <var>μ</var> and increases the cost of moving away. For neural-network weights <var>w</var><sub>j</sub>, independent zero-centered Gaussian priors with the same <var>τ</var> give the penalty ∑<sub>j</sub> <var>w</var><sub>j</sub><sup>2</sup>/(2<var>τ</var><sup>2</sup>). That is the squared L2 penalty added to the negative log likelihood.</p>
+      <p><var>C</var> is constant in <var>ϕ</var>. A smaller standard deviation <var>σ</var> puts more prior mass near <var>μ</var> and increases the cost of moving away. For neural-network weights <var>ϕ</var><sub>j</sub>, independent zero-centered Gaussian priors with the same <var>σ</var> give the penalty ∑<sub>j</sub> <var>ϕ</var><sub>j</sub><sup>2</sup>/(2<var>σ</var><sup>2</sup>). That is the squared L2 penalty added to the negative log likelihood.</p>
     </section>
 
     <section aria-labelledby="data-vs-reference">
       <h2 id="data-vs-reference">Back to the beam: how much weight should the test get?</h2>
-      <p>We can now give the two numbers different roles. The material reference sets the prior center at <strong>70&nbsp;GPa</strong>. The prior standard deviation <var>τ</var> describes how far the actual modulus might plausibly depart from that reference. The test gives one observation, <strong>60&nbsp;GPa</strong>. We model that test estimate as Gaussian around the true <var>E</var>, with a stipulated standard deviation <var>s</var>. With both Gaussian terms in place, the beam’s MAP objective is:</p>
+      <p>We can now give the two numbers different roles. The material reference sets the prior center at <strong>70&nbsp;GPa</strong>. The prior standard deviation <var>σ</var><sub>prior</sub> describes how far the actual modulus might plausibly depart from that reference. The test gives one observation, <strong>60&nbsp;GPa</strong>. We model that test estimate as Gaussian around the true <var>E</var>, with a stipulated standard deviation <var>σ</var><sub>lab</sub>. With both Gaussian terms in place, the beam’s MAP objective is:</p>
       <div class="equation">
-        <math display="block" aria-label="The objective is E minus 60 squared divided by twice s squared, plus E minus 70 squared divided by twice tau squared.">
+        <math display="block" aria-label="The objective is E minus 60 squared divided by twice sigma lab squared, plus E minus 70 squared divided by twice sigma prior squared.">
           <mrow><mi>J</mi><mo>(</mo><mi>E</mi><mo>)</mo><mo>=</mo></mrow>
           <mfrac>
             <msup><mrow><mo>(</mo><mi>E</mi><mo>−</mo><mn>60</mn><mo>)</mo></mrow><mn>2</mn></msup>
-            <mrow><mn>2</mn><msup><mi>s</mi><mn>2</mn></msup></mrow>
+            <mrow><mn>2</mn><msup><msub><mi>σ</mi><mtext>lab</mtext></msub><mn>2</mn></msup></mrow>
           </mfrac>
           <mo>+</mo>
           <mfrac>
             <msup><mrow><mo>(</mo><mi>E</mi><mo>−</mo><mn>70</mn><mo>)</mo></mrow><mn>2</mn></msup>
-            <mrow><mn>2</mn><msup><mi>τ</mi><mn>2</mn></msup></mrow>
+            <mrow><mn>2</mn><msup><msub><mi>σ</mi><mtext>prior</mtext></msub><mn>2</mn></msup></mrow>
           </mfrac>
         </math>
       </div>
-      <p>The data-fit term is zero at 60&nbsp;GPa. The prior penalty is zero at 70&nbsp;GPa and shrinks the correction <var>E</var> − 70 toward zero. Multiplying the whole objective by 2<var>s</var><sup>2</sup> preserves its minimizer, giving plain squared error plus <var>λ</var>(<var>E</var> − 70)<sup>2</sup>, with <var>λ</var> = <var>s</var><sup>2</sup>/<var>τ</var><sup>2</sup> on this scale.</p>
+      <p>The data-fit term is zero at 60&nbsp;GPa. The prior penalty is zero at 70&nbsp;GPa and shrinks the correction <var>E</var> − 70 toward zero. Multiplying the whole objective by 2<var>σ</var><sub>lab</sub><sup>2</sup> preserves its minimizer, giving plain squared error plus <var>λ</var>(<var>E</var> − 70)<sup>2</sup>, with <var>λ</var> = <var>σ</var><sub>lab</sub><sup>2</sup>/<var>σ</var><sub>prior</sub><sup>2</sup> on this scale.</p>
       <p>With both standard deviations at 8&nbsp;GPa, the two squares get equal weight, so their compromise is 65&nbsp;GPa. <strong>If only the test standard deviation drops from 8 to 4&nbsp;GPa, which way will the MAP move?</strong> Try the <strong>More precise lab</strong> preset.</p>
       <div id="bayes-demo" class="demo" aria-label="Interactive Bayesian parameter estimation and deflection uncertainty"></div>
       <noscript><p>With both standard deviations at 8&nbsp;GPa, the MAP is 65&nbsp;GPa. Reducing only the lab standard deviation to 4&nbsp;GPa moves the MAP to 62&nbsp;GPa.</p></noscript>
-      <p>Halving <var>s</var> quadruples the data term’s weight relative to the prior term. Setting the derivative to zero gives 4(<var>E</var> − 60) + (<var>E</var> − 70) = 0, so the MAP is 62&nbsp;GPa. The MAP gives a single fitted modulus. The posterior distribution gives the uncertainty around it.</p>
+      <p>Halving <var>σ</var><sub>lab</sub> quadruples the data term’s weight relative to the prior term. Setting the derivative to zero gives 4(<var>E</var> − 60) + (<var>E</var> − 70) = 0, so the MAP is 62&nbsp;GPa. The MAP gives a single fitted modulus. The posterior distribution gives the uncertainty around it.</p>
     </section>
 
     <section aria-labelledby="one-forecast">
       <h2 id="one-forecast">One forecast, two uncertainty ranges</h2>
       <p>In the <a href="#bayes-demo">interactive diagram</a>, switch from <strong>Equal uncertainty</strong> to <strong>Both more precise</strong>. Both standard deviations halve from 8 to 4&nbsp;GPa. The ratio <var>λ</var> stays the same, so the MAP stays at 65&nbsp;GPa. The posterior becomes narrower because both sources of information are more precise.</p>
       <p class="callout">At the MAP modulus, the model gives <strong>2.15&nbsp;mm</strong> in both cases. The central 95% credible range for deflection narrows from <strong>1.84–2.60&nbsp;mm</strong> to <strong>1.98–2.35&nbsp;mm</strong>.</p>
-      <p>The Gaussian posterior variance is (1/<var>s</var><sup>2</sup> + 1/<var>τ</var><sup>2</sup>)<sup>−1</sup>. The central 95% interval for <var>E</var> spans about 1.96 posterior standard deviations either side of the MAP. Passing these endpoints through the beam model reverses their order because deflection decreases as <var>E</var> increases.</p>
+      <p>The Gaussian posterior variance <var>σ</var><sub>post</sub><sup>2</sup> is (1/<var>σ</var><sub>lab</sub><sup>2</sup> + 1/<var>σ</var><sub>prior</sub><sup>2</sup>)<sup>−1</sup>. The central 95% interval for <var>E</var> spans about 1.96 posterior standard deviations either side of the MAP. Passing these endpoints through the beam model reverses their order because deflection decreases as <var>E</var> increases.</p>
       <p>The deflection interval reflects modulus uncertainty for this beam model, with the geometry and load fixed. Predicting a future sensor reading would also require a model for the sensor noise.</p>
     </section>
 
     <footer class="references">
       <h2>References</h2>
       <ol>
-        <li>Simon J. D. Prince. <a href="https://udlbook.github.io/udlbook/"><cite>Understanding Deep Learning</cite></a>. MIT Press, 2023. Chapter 9, sections 9.1.1–9.1.2.</li>
+        <li>Simon J. D. Prince. <a href="https://udlbook.github.io/udlbook/"><cite>Understanding Deep Learning</cite></a>. MIT Press, 2023. Sections 5.3 and 9.1.1–9.1.2.</li>
         <li>Jochen Görtler, Rebecca Kehlbeck, and Oliver Deussen. <a href="https://distill.pub/2019/visual-exploration-gaussian-processes/"><cite>A Visual Exploration of Gaussian Processes</cite></a>. Distill, 2019. Inspiration for the interactive explanation.</li>
       </ol>
     </footer>
