@@ -25,7 +25,14 @@ function fit(lambda, slope=.5){
   }
   const predict=x=>slope*x+dot(w,ramps(x));
   const rmse=(xs,ys)=>Math.sqrt(sum(xs.map((x,i)=>(predict(x)-ys[i])**2))/xs.length);
-  return {predict,slope,w,train:rmse(trainX,trainY),valid:rmse(valX,valY),norm:dot(w,w)};
+  // Posterior covariance is noise² (XᵀX + λI)⁻¹. Reuse the Cholesky
+  // factor to compute the SD of h(x)ᵀφ without forming the inverse.
+  function responseSD(x,noise){
+    const h=ramps(x), q=[];
+    for(let i=0;i<h.length;i++) q[i]=(h[i]-dot(q,L[i]))/L[i][i];
+    return noise*Math.sqrt(dot(q,q));
+  }
+  return {predict,responseSD,slope,w,train:rmse(trainX,trainY),valid:rmse(valX,valY),norm:dot(w,w)};
 }
 const strength=t=>t===0?0:10**((t-61)/20);
 const sweep=Array.from({length:102},(_,t)=>fit(strength(t)));
@@ -47,9 +54,15 @@ function plot(id,height,x0,x1,y0,y1,xt,yt,title,axis){
   for(const x of xt)s+=label(X(x),height-24,id==='errors'?short(strength(x)):x);
   return {X,Y,s,width,draw:marks=>svg.innerHTML=s+marks};
 }
-function beam(id,m,show=true){
-  const {X,Y,draw}=plot(id,id==='compare'?252:294,0,6,0,4,[0,1,2,3,4,5,6],[0,1,2,3,4],'Tip displacement (mm)','Load (N)');
+function beam(id,m,show=true,noise=0){
+  const {X,Y,draw}=plot(id,id==='compare'?252:id==='fit'?226:294,0,6,0,4,[0,1,2,3,4,5,6],[0,1,2,3,4],'Tip displacement (mm)','Load (N)');
   let s=line(X(0),Y(0),X(6),Y(6*m.slope),grey,'stroke-width="2" stroke-dasharray="6 4"');
+  if(noise>0){
+    const samples=Array.from({length:121},(_,i)=>i/20);
+    const edge=sign=>samples.map(x=>X(x)+','+Y(m.predict(x)+sign*1.96*m.responseSD(x,noise)));
+    const band=edge(1).concat(edge(-1).reverse());
+    s+='<polygon points="'+band.join(' ')+'" fill="#81ade6" opacity="0.54"/>';
+  }
   s+=path([0,...trainX].map(x=>X(x)+','+Y(m.predict(x))),blue);
   trainX.forEach((x,i)=>s+=dotAt(X(x),Y(trainY[i]),ink,4.8));
   if(show)valX.forEach((x,i)=>{
@@ -69,12 +82,14 @@ function errorPlot(t){
   draw(s);
 }
 function priorPlot(sd){
-  const {X,Y,draw}=plot('density',252,-.6,.6,0,41,[-.6,-.3,0,.3,.6],[0,10,20,30,40],'Prior density','Weight (mm/N)');
+  const peak=1/(sd*Math.sqrt(2*Math.PI));
+  const cap=peak<2?2:peak<5?5:peak<10?10:peak<20?20:40;
+  const {X,Y,draw}=plot('density',252,-.6,.6,0,cap*1.03,[-.6,-.3,0,.3,.6],[0,cap/2,cap],'Prior density','Weight (mm/N)');
   const points=Array.from({length:601},(_,i)=>{
     const x=(i-300)/500;
     return X(x)+','+Y(Math.exp(-.5*(x/sd)**2)/(sd*Math.sqrt(2*Math.PI)));
   });
-  draw(line(X(0),Y(0),X(0),Y(41),grey,'stroke-dasharray="2 4"')+path(points,teal));
+  draw(line(X(0),Y(0),X(0),Y(cap*1.03),grey,'stroke-dasharray="2 4"')+path(points,teal));
 }
 function first(){
   const show=el('reveal').getAttribute('aria-pressed')==='true';
@@ -88,6 +103,8 @@ function penalty(){
   put('lambda',short(a));el('strength').setAttribute('aria-valuetext',short(a));
   document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',a===+b.dataset.v));
   put('train',mm(m.train));put('valid',mm(m.valid));put('weights',m.norm.toFixed(5));
+  put('traceLambda',short(a));
+  weightsPanel(m);
   beam('fit',m);errorPlot(t);
 }
 function prior(){
@@ -95,9 +112,12 @@ function prior(){
   const a=(noise/sd)**2,m=fit(a,slope);
   put('nv',noise.toFixed(2)+' mm');put('wv',sd.toFixed(2)+' mm/N');put('sv',slope.toFixed(2)+' mm/N');
   put('ratio',short(a));put('score',mm(m.valid));
+  put('mean25',mm(m.predict(2.5)));
+  put('sd25',m.responseSD(2.5,noise).toFixed(4)+' mm');
+  el('half').setAttribute('aria-pressed',noise===.05&&sd===.05);
   el('tight').setAttribute('aria-pressed',noise===.1&&sd===.01);
   el('equal').setAttribute('aria-pressed',noise===.1&&sd===.1);
-  beam('compare',m);priorPlot(sd);
+  beam('compare',m,true,noise);priorPlot(sd);
 }
 el('reveal').onclick=()=>{const b=el('reveal');b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');first()};
 for(const b of document.querySelectorAll('[data-v]')) b.onclick=()=>{
@@ -105,9 +125,63 @@ for(const b of document.querySelectorAll('[data-v]')) b.onclick=()=>{
 };
 el('strength').oninput=penalty;
 for(const id of ['noise','width','slope'])el(id).oninput=prior;
-for(const id of ['equal','tight'])el(id).onclick=()=>{
-  el('noise').value=.1;el('width').value=id==='equal'?.1:.01;prior();
+for(const id of ['half','equal','tight'])el(id).onclick=()=>{
+  // Leave the simulation slope and measurements unchanged.
+  el('noise').value=id==='half'?.05:.10;
+  el('width').value=id==='tight'?.01:el('noise').value;
+  prior();
 };
 function redraw(){first();penalty();prior()}
+function weightsPanel(m) {
+  const chart = el('weightChart');
+  const write = (id, value, precision) => {
+    if (el(id)) put(id, value.toFixed(precision));
+  };
+  for (let i = 0; i < 3; i++) write(`w${i + 1}`, m.w[i], 5);
+  const prediction25 = m.predict(2.5);
+  write('delta25', prediction25 - 1.25, 3);
+  write('prediction25', prediction25, 3);
+  write('correction4', m.predict(4) - 2, 3);
+  if (!chart) return;
+
+  const width = Math.max(245, Math.round(chart.getBoundingClientRect().width));
+  const height = 226;
+  const left = 40;
+  const right = width - 8;
+  const top = 40;
+  const bottom = 187;
+  const limit = .30;
+  const slot = (right - left) / m.w.length;
+  const barWidth = Math.min(33, slot * .52);
+  const y = value => top + (limit - value) / (2 * limit) * (bottom - top);
+  const zero = y(0);
+  const compact = width < 312;
+  const names = ['φ₁', 'φ₂', 'φ₃', 'φ₄', 'φ₅', 'φ₆'];
+  const summary = m.w.map((value, i) => `phi ${i + 1}: ${value.toFixed(5)}`).join(', ');
+
+  chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  chart.setAttribute('role', 'img');
+  chart.setAttribute('aria-labelledby', 'weightChart-title weightChart-description');
+  let marks = '<title id="weightChart-title">Fitted correction weights</title>';
+  marks += `<desc id="weightChart-description">Fixed scale from minus 0.30 to plus 0.30 millimeters per newton. ${summary}.</desc>`;
+  marks += `<g font-size="${compact ? 9 : 11}">` + label(3, 16, 'Weights (mm/N)', ink, 'start');
+  for (const tick of [limit, 0, -limit]) {
+    const axisY = y(tick);
+    marks += line(left, axisY, right, axisY, tick === 0 ? ink : '#dce3e0', tick === 0 ? 'stroke-width="1.4"' : '');
+    marks += label(left - 5, axisY + 4, tick === 0 ? '0' : tick.toFixed(2), grey, 'end');
+  }
+
+  for (const [i, weight] of m.w.entries()) {
+    const center = left + (i + .5) * slot;
+    const edge = y(Math.max(-limit, Math.min(limit, weight)));
+    const barColor = weight < 0 ? red : teal;
+    const valueY = weight < 0 ? edge + 13 : edge - 5;
+    marks += `<rect x="${center - barWidth / 2}" y="${Math.min(edge, zero)}" width="${barWidth}" height="${Math.abs(edge - zero)}" fill="${barColor}"/>`;
+    marks += label(center, valueY, (Math.abs(weight)<.0005 ? '0' : weight.toFixed(3)), barColor);
+    marks += label(center, height - 6, names[i], ink);
+  }
+  chart.innerHTML = `${marks}</g>`;
+}
+
 redraw();
 window.addEventListener('resize',redraw);

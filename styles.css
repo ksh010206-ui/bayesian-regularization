@@ -123,4 +123,33 @@ details p{margin-top:.6rem}
  .hero{padding-inline:1rem}
  .article section+section{margin-top:2.4rem}
 }
-
+.fit-pair,.matrices,.trace-heading,.contributions{display:flex;gap:1rem;align-items:center}
+.fit-pair{display:grid;grid-template-columns:1.1fr 1fr;align-items:start}
+.fit-pair>*{min-width:0}
+.trace{border-top:1px solid var(--rule);padding-top:.9rem}
+.trace summary{font-size:1rem}
+.trace p{max-width:42rem;color:var(--ink)}
+.matrices{flex-wrap:wrap;gap:.6rem 1.4rem;margin:.7rem 0}
+.matrices .equation{font-size:1.04rem;margin:0;border:0;padding:.35rem 0}
+.trace-live{margin:1rem 0;padding:1rem;background:var(--accent-soft);border-radius:.4rem;color:var(--ink)}
+.trace-heading{justify-content:space-between;flex-wrap:wrap;font-weight:650}
+.contributions{margin:1rem 0;text-align:center;justify-content:space-evenly;font-size:1rem}
+.contributions>div{flex:1}
+.contributions>div+div{border-left:1px solid var(--rule)}
+.total{text-align:center;font-size:1.14rem;border-top:1px solid var(--rule);padding-top:.85rem}
+.bias{margin-top:2rem}
+#regularization .scores,#prior .scores{grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.scores>div{display:flex;flex-direction:column;justify-content:space-between}
+.scores>div:has(math){display:block}
+@media(max-width:48rem){
+ .fit-pair{grid-template-columns:1fr}
+ #regularization .scores,#prior .scores{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .trace-live{padding:.7rem}
+ .contributions{flex-direction:column;gap:.4rem}
+ .contributions br{display:none}
+ .contributions>div+div{border-left:none}
+ .contributions math+br+math{margin-left:1.4rem}
+ .total{font-size:clamp(.82rem,3.6vw,1rem);overflow-x:auto}
+ .matrices{gap:.5rem;font-size:.88rem}
+ .matrices .equation{font-size:clamp(.84rem,3.4vw,1rem)}
+}
